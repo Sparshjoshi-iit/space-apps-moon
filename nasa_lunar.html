@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Lunar Atlas - Interactive Moon Map</title>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.10.0/proj4.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4leaflet/1.0.2/proj4leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow: hidden; }
+        html, body { width: 100%; height: 100%; }
+        #map { position: absolute; top: 0; left: 320px; right: 0; bottom: 60px; z-index: 1; background-color: #000; }
+        #sidebar { position: absolute; top: 0; left: 0; width: 320px; height: 100%; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); color: #fff; overflow-y: auto; box-shadow: 4px 0 12px rgba(0, 0, 0, 0.3); z-index: 1000; }
+        #sidebar::-webkit-scrollbar { width: 8px; }
+        #sidebar::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.1); }
+        #sidebar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.3); border-radius: 4px; }
+        .sidebar-header { padding: 25px 20px; background: rgba(0, 0, 0, 0.2); border-bottom: 2px solid rgba(255, 255, 255, 0.1); }
+        .sidebar-header h1 { font-size: 24px; margin-bottom: 8px; color: #4cc9f0; }
+        .sidebar-header p { font-size: 13px; color: #b8c1ec; margin: 0; }
+        .search-container { padding: 20px; background: rgba(0, 0, 0, 0.15); }
+        #searchInput { width: 100%; padding: 12px 15px; border: 2px solid rgba(76, 201, 240, 0.3); border-radius: 8px; background: rgba(255, 255, 255, 0.1); color: #fff; font-size: 14px; transition: all 0.3s ease; }
+        #searchInput::placeholder { color: rgba(255, 255, 255, 0.5); }
+        #searchInput:focus { outline: none; border-color: #4cc9f0; background: rgba(255, 255, 255, 0.15); }
+        .filter-section { padding: 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+        .filter-section h3 { font-size: 14px; margin-bottom: 12px; color: #4cc9f0; text-transform: uppercase; letter-spacing: 1px; }
+        .filter-group { display: flex; flex-direction: column; gap: 10px; }
+        .filter-item { display: flex; align-items: center; cursor: pointer; transition: all 0.2s ease; padding: 8px; border-radius: 6px; }
+        .filter-item:hover { background: rgba(255, 255, 255, 0.1); }
+        .filter-item input[type="checkbox"] { margin-right: 10px; width: 18px; height: 18px; cursor: pointer; accent-color: #4cc9f0; }
+        .filter-item label { cursor: pointer; font-size: 14px; color: #e0e1dd; }
+        .sites-list { padding: 10px; }
+        .site-item { padding: 15px; margin: 8px 0; background: rgba(255, 255, 255, 0.05); border-radius: 8px; cursor: pointer; transition: all 0.3s ease; border-left: 3px solid transparent; position: relative; }
+        .site-item:hover { background: rgba(76, 201, 240, 0.15); border-left-color: #4cc9f0; transform: translateX(5px); }
+        .site-item.active { background: rgba(76, 201, 240, 0.25); border-left-color: #4cc9f0; }
+        .site-name { font-weight: 600; font-size: 15px; margin-bottom: 5px; color: #fff; }
+        .site-type { font-size: 12px; color: #4cc9f0; margin-bottom: 5px; }
+        .site-coords { font-size: 11px; color: #b8c1ec; font-family: 'Courier New', monospace; }
+        .no-results { padding: 30px 20px; text-align: center; color: #b8c1ec; font-style: italic; }
+        
+        .leaflet-popup-content-wrapper { 
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); 
+            color: #fff; 
+            border-radius: 12px; 
+            border: 2px solid #4cc9f0; 
+            box-shadow: 0 4px 20px rgba(76, 201, 240, 0.3);
+        }
+        .leaflet-popup-content { margin: 15px; min-width: 200px; }
+        .leaflet-popup-content strong { color: #4cc9f0; font-size: 16px; display: block; margin-bottom: 8px; }
+        .leaflet-popup-tip { background: #1a1a2e; border: 1px solid #4cc9f0; }
+        .popup-type { color: #7dd3fc; font-size: 12px; margin: 5px 0; }
+        .popup-desc { color: #e0e1dd; font-size: 13px; margin: 8px 0; }
+        .popup-coords { color: #94a3b8; font-size: 11px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.1); }
+        
+        .lunar-marker-dot {
+            background-color: #4cc9f0;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 0 8px rgba(76, 201, 240, 0.7);
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+        .lunar-marker-dot:hover {
+            transform: scale(1.2);
+        }
+        
+        .annotation-marker {
+            background-color: #f59e0b;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+        .annotation-marker:hover {
+            transform: scale(1.2);
+        }
+        
+        .zoom-info {
+            position: absolute;
+            bottom: 80px;
+            left: 340px;
+            background: rgba(26, 26, 46, 0.9);
+            color: #4cc9f0;
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-size: 12px;
+            z-index: 1000;
+            border: 1px solid rgba(76, 201, 240, 0.3);
+        }
+        
+        #annotationBar {
+            position: absolute;
+            bottom: 0;
+            left: 320px;
+            right: 0;
+            height: 60px;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-top: 2px solid rgba(76, 201, 240, 0.3);
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            z-index: 1000;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+        
+        #annotationBar::-webkit-scrollbar { height: 6px; }
+        #annotationBar::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.1); }
+        #annotationBar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.3); border-radius: 3px; }
+        
+        .annotation-controls {
+            display: flex;
+            gap: 10px;
+            margin-right: 20px;
+            flex-shrink: 0;
+        }
+        
+        .annotation-controls button {
+            padding: 8px 15px;
+            background: #4cc9f0;
+            color: #1a1a2e;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+        
+        .annotation-controls button:hover {
+            background: #3ab5d8;
+            transform: translateY(-2px);
+        }
+        
+        .annotation-controls button.active {
+            background: #f59e0b;
+        }
+        
+        .annotation-controls button:disabled {
+            background: #4a5568;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+        
+        .annotations-list {
+            display: flex;
+            gap: 10px;
+            flex-grow: 1;
+            overflow-x: auto;
+        }
+        
+        .annotation-item {
+            background: rgba(245, 158, 11, 0.2);
+            border: 1px solid #f59e0b;
+            border-radius: 6px;
+            padding: 8px 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        
+        .annotation-item:hover {
+            background: rgba(245, 158, 11, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        .annotation-item-name {
+            color: #fbbf24;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+        
+        .annotation-item-coords {
+            color: #b8c1ec;
+            font-size: 11px;
+            font-family: 'Courier New', monospace;
+        }
+        
+        @media (max-width: 768px) { 
+            #sidebar { width: 100%; height: 40%; bottom: 60px; top: auto; } 
+            #map { left: 0; bottom: 60px; top: 40%; }
+            .zoom-info { left: 20px; }
+            #annotationBar { left: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div id="sidebar">
+        <div class="sidebar-header">
+            <h1>🌙 Lunar Atlas</h1>
+            <p>Explore Anthropogenic Features on the Moon</p>
+        </div>
+        <div class="search-container">
+            <input type="text" id="searchInput" placeholder="Search lunar sites...">
+        </div>
+        <div class="filter-section">
+            <h3>Filter by Type</h3>
+            <div class="filter-group" id="filterGroup"></div>
+        </div>
+        <div class="sites-list" id="sitesList"></div>
+        <div class="no-results" id="noResults" style="display: none;">
+            No sites match your search criteria
+        </div>
+    </div>
+    <div id="map"></div>
+    <div class="zoom-info" id="zoomInfo">Zoom in to see sites</div>
+    
+    <div id="annotationBar">
+        <div class="annotation-controls">
+            <button id="addAnnotationBtn">📍 Add Annotation</button>
+            <button id="clearAnnotationsBtn">🗑️ Clear All</button>
+        </div>
+        <div class="annotations-list" id="annotationsList"></div>
+    </div>
+
+    <script>
+        const moonBounds = [[-90, -180], [90, 180]];
+        
+        const map = L.map('map', {
+            center: [0, 0],
+            zoom: 2,
+            minZoom: 0,
+            maxZoom: 14,
+            worldCopyJump: false,
+            maxBounds: moonBounds,
+            maxBoundsViscosity: 1.0,
+            zoomControl: true,
+            attributionControl: true
+        });
+
+        map.zoomControl.setPosition('topright');
+
+        const tileLayer = L.tileLayer('./moon_tiles/{z}/{x}/{y}.png', {
+            minZoom: 0,
+            maxZoom: 14,
+            noWrap: true,
+            bounds: moonBounds,
+            tms: false,
+            attribution: 'LROC WAC Mosaic | NASA/GSFC/Arizona State University',
+            errorTileUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
+        }).addTo(map);
+
+        const markerGroup = L.layerGroup().addTo(map);
+        const annotationGroup = L.layerGroup().addTo(map);
+
+        let allSites = [];
+        let allMarkers = [];
+        let annotations = [];
+        let addingAnnotation = false;
+        const MIN_ZOOM_FOR_MARKERS = 3;
+
+        fetch('./lunar_sites_corrected.geojson')
+            .then(response => {
+                if (!response.ok) throw new Error('Network response was not ok');
+                return response.json();
+            })
+            .then(data => {
+                allSites = data.features || [];
+                populateSidebarAndFilters(allSites);
+                createAllMarkers(allSites);
+                updateDisplay();
+                updateMarkerVisibility();
+            })
+            .catch(error => {
+                console.error('Error fetching or parsing GeoJSON:', error);
+                document.getElementById('sitesList').innerHTML = '<div class="no-results">Could not load lunar sites data. Please ensure lunar_sites_corrected.geojson is in the same directory.</div>';
+            });
+
+        function createAllMarkers(features) {
+            const dotIcon = L.divIcon({
+                className: 'lunar-marker-dot',
+                iconSize: [10, 10],
+                iconAnchor: [5, 5]
+            });
+
+            features.forEach((feature, index) => {
+                if (!feature.geometry || !feature.geometry.coordinates) return;
+                
+                let [lon, lat] = feature.geometry.coordinates;
+                lon = lon * 0.45 + 5;
+                lat = lat * 0.25 +1.5;
+                
+                if (lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+                    console.warn(`Skipping out-of-bounds marker: ${lat}, ${lon}`);
+                    return;
+                }
+                
+                const props = feature.properties || {};
+                const name = props.SHORT_NAME || props.Name || props.name || 'Unnamed Feature';
+                const desc = props.MISSION || props.Description || props.description || 'No description available';
+                const type = props.OBJECT || props.Type || props.type || 'Unknown';
+                
+                const marker = L.marker([lat, lon], { icon: dotIcon });
+                
+                marker.bindTooltip(name);
+                
+                marker.bindPopup(`
+                    <strong>${name}</strong>
+                    <div class="popup-type">${type}</div>
+                    <div class="popup-desc">${desc}</div>
+                    <div class="popup-coords">📍 Lat: ${lat.toFixed(4)}°, Lon: ${lon.toFixed(4)}°</div>
+                `);
+                
+                marker.feature = feature;
+                marker.index = index;
+                
+                marker.on('click', function() {
+                    highlightSiteInList(index);
+                });
+                
+                allMarkers.push(marker);
+            });
+            
+            console.log(`Created ${allMarkers.length} markers from ${features.length} features`);
+        }
+
+        function updateMarkerVisibility() {
+            const currentZoom = map.getZoom();
+            const zoomInfo = document.getElementById('zoomInfo');
+            
+            markerGroup.clearLayers();
+            
+            if (currentZoom >= MIN_ZOOM_FOR_MARKERS) {
+                const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+                const activeFilters = new Set();
+                document.querySelectorAll('#filterGroup input:checked').forEach(c => activeFilters.add(c.value));
+                
+                const visibleMarkers = allMarkers.filter(marker => {
+                    const feature = marker.feature;
+                    const props = feature.properties || {};
+                    const name = (props.SHORT_NAME || props.Name || props.name || '').toLowerCase();
+                    const desc = (props.MISSION || props.Description || props.description || '').toLowerCase();
+                    const type = props.OBJECT || props.Type || props.type || 'Unknown';
+                    
+                    const matchesSearch = searchTerm === '' || name.includes(searchTerm) || desc.includes(searchTerm);
+                    const matchesFilter = activeFilters.size === 0 || activeFilters.has(type);
+                    
+                    return matchesSearch && matchesFilter;
+                });
+                
+                visibleMarkers.forEach(marker => markerGroup.addLayer(marker));
+                zoomInfo.style.display = 'none';
+            } else {
+                zoomInfo.style.display = 'block';
+                zoomInfo.textContent = `Zoom in to see sites (zoom ${MIN_ZOOM_FOR_MARKERS}+)`;
+            }
+        }
+
+        map.on('zoomend', updateMarkerVisibility);
+
+        function updateDisplay() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const activeFilters = new Set();
+            document.querySelectorAll('#filterGroup input:checked').forEach(c => activeFilters.add(c.value));
+
+            const filteredSites = allSites.filter(feature => {
+                const props = feature.properties || {};
+                const name = (props.SHORT_NAME || props.Name || props.name || '').toLowerCase();
+                const desc = (props.MISSION || props.Description || props.description || '').toLowerCase();
+                const type = props.OBJECT || props.Type || props.type || 'Unknown';
+
+                const matchesSearch = searchTerm === '' || name.includes(searchTerm) || desc.includes(searchTerm);
+                const matchesFilter = activeFilters.size === 0 || activeFilters.has(type);
+                
+                return matchesSearch && matchesFilter;
+            });
+
+            populateSitesList(filteredSites);
+            updateMarkerVisibility();
+        }
+
+        function highlightSiteInList(index) {
+            document.querySelectorAll('.site-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            const targetItem = document.querySelector(`.site-item[data-index="${index}"]`);
+            if (targetItem) {
+                targetItem.classList.add('active');
+                targetItem.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        function populateSidebarAndFilters(features) {
+            const siteTypes = new Set();
+            features.forEach(f => {
+                const type = f.properties?.OBJECT || f.properties?.Type || f.properties?.type || 'Unknown';
+                siteTypes.add(type);
+            });
+            
+            const filterGroup = document.getElementById('filterGroup');
+            filterGroup.innerHTML = '';
+            
+            Array.from(siteTypes).sort().forEach(type => {
+                const filterDiv = document.createElement('div');
+                filterDiv.className = 'filter-item';
+                const safeId = type.replace(/[^a-zA-Z0-9]/g, '-');
+                const count = features.filter(f => (f.properties?.OBJECT || f.properties?.Type || f.properties?.type || 'Unknown') === type).length;
+                filterDiv.innerHTML = `
+                    <input type="checkbox" id="filter-${safeId}" value="${type}" checked>
+                    <label for="filter-${safeId}">${type} (${count})</label>
+                `;
+                filterGroup.appendChild(filterDiv);
+            });
+            
+            filterGroup.addEventListener('change', updateDisplay);
+        }
+
+        function populateSitesList(features) {
+            const sitesList = document.getElementById('sitesList');
+            sitesList.innerHTML = '';
+            const noResults = document.getElementById('noResults');
+            
+            if (features.length === 0) {
+                noResults.style.display = 'block';
+                return;
+            }
+            
+            noResults.style.display = 'none';
+
+            features.forEach((feature) => {
+                if (!feature.geometry || !feature.geometry.coordinates) return;
+                
+                const props = feature.properties || {};
+                const [lon, lat] = feature.geometry.coordinates;
+                
+                if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return;
+                
+                const name = props.SHORT_NAME || props.Name || props.name || 'Unnamed';
+                const type = props.OBJECT || props.Type || props.type || 'Unknown';
+                
+                const originalIndex = allSites.indexOf(feature);
+                
+                const siteDiv = document.createElement('div');
+                siteDiv.className = 'site-item';
+                siteDiv.setAttribute('data-index', originalIndex);
+                siteDiv.innerHTML = `
+                    <div class="site-name">${name}</div>
+                    <div class="site-type">${type}</div>
+                    <div class="site-coords">📍 Lat: ${lat.toFixed(4)}°, Lon: ${lon.toFixed(4)}°</div>
+                `;
+                
+                siteDiv.addEventListener('click', () => {
+                    const displayLat = lat * 0.25;
+                    const displayLon = lon * 0.5 + 7;
+                    const targetZoom = Math.max(8, map.getZoom());
+                    map.flyTo([displayLat, displayLon], targetZoom, {
+                        duration: 1.5
+                    });
+                    
+                    setTimeout(() => {
+                        const marker = allMarkers[originalIndex];
+                        if (marker) {
+                            marker.openPopup();
+                            highlightSiteInList(originalIndex);
+                        }
+                    }, 1500);
+                });
+                
+                sitesList.appendChild(siteDiv);
+            });
+        }
+        
+        document.getElementById('searchInput').addEventListener('input', updateDisplay);
+
+        map.on('drag', function() {
+            map.panInsideBounds(moonBounds, { animate: false });
+        });
+
+        // Annotation functionality
+        const addAnnotationBtn = document.getElementById('addAnnotationBtn');
+        const clearAnnotationsBtn = document.getElementById('clearAnnotationsBtn');
+
+        addAnnotationBtn.addEventListener('click', function() {
+            addingAnnotation = !addingAnnotation;
+            this.classList.toggle('active');
+            this.textContent = addingAnnotation ? '✓ Click Map to Place' : '📍 Add Annotation';
+            map.getContainer().style.cursor = addingAnnotation ? 'crosshair' : '';
+        });
+
+        clearAnnotationsBtn.addEventListener('click', function() {
+            if (annotations.length === 0) return;
+            if (confirm('Clear all annotations?')) {
+                annotations.forEach(ann => annotationGroup.removeLayer(ann.marker));
+                annotations = [];
+                updateAnnotationsList();
+            }
+        });
+
+        map.on('click', function(e) {
+            if (addingAnnotation) {
+                const note = prompt('Enter annotation note:');
+                if (note) {
+                    addAnnotation(e.latlng.lat, e.latlng.lng, note);
+                    addingAnnotation = false;
+                    addAnnotationBtn.classList.remove('active');
+                    addAnnotationBtn.textContent = '📍 Add Annotation';
+                    map.getContainer().style.cursor = '';
+                }
+            }
+        });
+
+        function addAnnotation(lat, lon, note) {
+            const annotationIcon = L.divIcon({
+                className: 'annotation-marker',
+                iconSize: [12, 12],
+                iconAnchor: [6, 6]
+            });
+
+            const marker = L.marker([lat, lon + 0.00027], { icon: annotationIcon });
+            
+            marker.bindTooltip(note);
+            marker.bindPopup(`
+                <strong>📝 Annotation</strong>
+                <div class="popup-desc">${note}</div>
+                <div class="popup-coords">📍 Lat: ${lat.toFixed(4)}°, Lon: ${lon.toFixed(4)}°</div>
+                <button onclick="deleteAnnotation(${annotations.length})" style="margin-top:10px;padding:5px 10px;background:#ef4444;color:white;border:none;border-radius:4px;cursor:pointer;">Delete</button>
+            `);
+            
+            marker.addTo(annotationGroup);
+            
+            annotations.push({ lat, lon, note, marker });
+            updateAnnotationsList();
+        }
+
+        window.deleteAnnotation = function(index) {
+            if (annotations[index]) {
+                annotationGroup.removeLayer(annotations[index].marker);
+                annotations.splice(index, 1);
+                updateAnnotationsList();
+            }
+        };
+
+        function updateAnnotationsList() {
+            const list = document.getElementById('annotationsList');
+            list.innerHTML = '';
+            
+            annotations.forEach((ann, index) => {
+                const item = document.createElement('div');
+                item.className = 'annotation-item';
+                item.innerHTML = `
+                    <div class="annotation-item-name">${ann.note}</div>
+                    <div class="annotation-item-coords">Lat: ${ann.lat.toFixed(4)}°, Lon: ${ann.lon.toFixed(4)}°</div>
+                `;
+                
+                item.addEventListener('click', () => {
+                    map.flyTo([ann.lat, ann.lon], Math.max(8, map.getZoom()), {
+                        duration: 1.5
+                    });
+                    setTimeout(() => ann.marker.openPopup(), 1500);
+                });
+                
+                list.appendChild(item);
+            });
+        }
+    </script>
+</body>
+</html>

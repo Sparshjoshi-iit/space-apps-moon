@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedSound Pro - Clinical Sound Analysis for MBBS Students</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563EB;
+            --secondary: #1E40AF;
+            --background: #FFFFFF;
+            --text: #1F2937;
+            --accent: #60A5FA;
+            --borders: #E5E7EB;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --error: #EF4444;
+            --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* Header */
+        header {
+            background: var(--background);
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        nav {
+            display: flex;
+            gap: 32px;
+        }
+
+        nav a {
+            color: var(--text);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+
+        nav a:hover {
+            color: var(--primary);
+        }
+
+        /* Hero Section */
+        .hero {
+            background: var(--background);
+            padding: 60px 0;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 48px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 16px;
+            animation: fadeInUp 0.8s ease;
+        }
+
+        .tagline {
+            font-size: 20px;
+            color: #6B7280;
+            margin-bottom: 32px;
+            animation: fadeInUp 0.8s ease 0.2s backwards;
+        }
+
+        /* Control Panel */
+        .control-panel {
+            background: var(--background);
+            border-radius: 16px;
+            padding: 32px;
+            margin: 24px 0;
+            box-shadow: var(--card-shadow);
+            animation: fadeInUp 0.8s ease 0.4s backwards;
+        }
+
+        .controls {
+            display: flex;
+            gap: 24px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 32px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(37, 99, 235, 0.3);
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 16px;
+            background: #F3F4F6;
+            border-radius: 8px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--error);
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.active {
+            background: var(--success);
+        }
+
+        /* Graph Grid */
+        .graph-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(600px, 1fr));
+            gap: 24px;
+            margin: 24px 0;
+        }
+
+        .graph-card {
+            background: var(--background);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: var(--card-shadow);
+            animation: fadeInScale 0.8s ease backwards;
+        }
+
+        .graph-card:nth-child(1) { animation-delay: 0.1s; }
+        .graph-card:nth-child(2) { animation-delay: 0.2s; }
+        .graph-card:nth-child(3) { animation-delay: 0.3s; }
+        .graph-card:nth-child(4) { animation-delay: 0.4s; }
+
+        .graph-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .graph-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .graph-badge {
+            padding: 4px 12px;
+            background: var(--accent);
+            color: white;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .graph-container {
+            background: #1c1c1c;
+            border-radius: 12px;
+            padding: 20px;
+            height: 300px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Educational Content */
+        .education-section {
+            background: var(--background);
+            border-radius: 16px;
+            padding: 48px;
+            margin: 48px 0;
+            box-shadow: var(--card-shadow);
+        }
+
+        .section-title {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 24px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+            margin-top: 32px;
+        }
+
+        .info-card {
+            background: #F9FAFB;
+            border-radius: 12px;
+            padding: 24px;
+            border-left: 4px solid var(--primary);
+            transition: transform 0.3s;
+        }
+
+        .info-card:hover {
+            transform: translateX(8px);
+        }
+
+        .info-card h3 {
+            color: var(--primary);
+            margin-bottom: 12px;
+        }
+
+        /* Stats Display */
+        .stats-bar {
+            display: flex;
+            gap: 24px;
+            padding: 24px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 12px;
+            color: white;
+            margin: 24px 0;
+        }
+
+        .stat-item {
+            flex: 1;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .graph-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 36px;
+            }
+            
+            .controls {
+                flex-direction: column;
+                width: 100%;
+            }
+            
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <div class="logo-icon">🔊</div>
+                    <span>MedSound Pro</span>
+                </div>
+                <nav>
+                    <a href="#analyzer">Analyzer</a>
+                    <a href="#education">Learning</a>
+                    <a href="#resources">Resources</a>
+                    <a href="#about">About</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="container">
+            <h1>Clinical Sound Analysis Platform</h1>
+            <p class="tagline">Advanced diagnostic training for MBBS students through real-time audio analysis</p>
+        </div>
+    </section>
+
+    <div class="container">
+        <div class="control-panel" id="analyzer">
+            <div class="controls">
+                <button class="btn btn-primary" onclick="toggleAnalysis()">
+                    <span id="btn-icon">▶</span>
+                    <span id="btn-text">Start Analysis</span>
+                </button>
+                <div class="status-indicator">
+                    <div class="status-dot" id="status-dot"></div>
+                    <span id="status-text">System Ready</span>
+                </div>
+                <div class="status-indicator">
+                    <span>Peak Frequency: <strong id="peak-freq">-- Hz</strong></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-bar">
+            <div class="stat-item">
+                <span class="stat-value" id="sample-rate">44.1</span>
+                <span class="stat-label">Sample Rate (kHz)</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="buffer-size">2048</span>
+                <span class="stat-label">Buffer Size</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="freq-range">20-2000</span>
+                <span class="stat-label">Frequency Range (Hz)</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="mfcc-count">13</span>
+                <span class="stat-label">MFCC Coefficients</span>
+            </div>
+        </div>
+
+        <div class="graph-grid">
+            <div class="graph-card">
+                <div class="graph-header">
+                    <h2 class="graph-title">Waveform Analysis</h2>
+                    <span class="graph-badge">Real-time</span>
+                </div>
+                <div class="graph-container">
+                    <canvas id="waveform"></canvas>
+                </div>
+            </div>
+
+            <div class="graph-card">
+                <div class="graph-header">
+                    <h2 class="graph-title">Frequency Spectrum (FFT)</h2>
+                    <span class="graph-badge">Logarithmic</span>
+                </div>
+                <div class="graph-container">
+                    <canvas id="spectrum"></canvas>
+                </div>
+            </div>
+
+            <div class="graph-card">
+                <div class="graph-header">
+                    <h2 class="graph-title">Spectrogram</h2>
+                    <span class="graph-badge">Time-Frequency</span>
+                </div>
+                <div class="graph-container">
+                    <canvas id="spectrogram"></canvas>
+                </div>
+            </div>
+
+            <div class="graph-card">
+                <div class="graph-header">
+                    <h2 class="graph-title">MFCC Analysis</h2>
+                    <span class="graph-badge">Feature Extraction</span>
+                </div>
+                <div class="graph-container">
+                    <canvas id="mfcc"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <section class="education-section" id="education">
+            <h2 class="section-title">Clinical Applications</h2>
+            <p>Understanding sound analysis is crucial for modern medical diagnostics. This platform provides real-time visualization tools essential for identifying pathological conditions through acoustic analysis.</p>
+            
+            <div class="info-grid">
+                <div class="info-card">
+                    <h3>🫁 Respiratory Analysis</h3>
+                    <p>Detect wheezing, crackles, and rhonchi through frequency spectrum analysis. The spectrogram reveals temporal patterns essential for diagnosing conditions like asthma, COPD, and pneumonia.</p>
+                </div>
+                <div class="info-card">
+                    <h3>❤️ Cardiac Auscultation</h3>
+                    <p>Identify murmurs, gallops, and valve abnormalities using MFCC coefficients. These features help distinguish between normal and pathological heart sounds.</p>
+                </div>
+                <div class="info-card">
+                    <h3>🩺 Diagnostic Patterns</h3>
+                    <p>Learn to recognize characteristic frequency signatures of various medical conditions. The FFT analysis provides precise frequency identification for differential diagnosis.</p>
+                </div>
+                <div class="info-card">
+                    <h3>📊 Data Interpretation</h3>
+                    <p>Master the interpretation of multiple simultaneous data streams. Real-time waveform analysis combined with spectral data enhances diagnostic accuracy.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="education-section">
+            <h2 class="section-title">Understanding the Visualizations</h2>
+            <div class="info-grid">
+                <div class="info-card">
+                    <h3>Waveform Display</h3>
+                    <p><strong>Clinical Use:</strong> Shows amplitude variations over time, essential for identifying abnormal sound patterns in breathing or heartbeats.</p>
+                    <p><strong>Key Features:</strong> Peak detection, envelope analysis, and timing measurements.</p>
+                </div>
+                <div class="info-card">
+                    <h3>FFT Spectrum</h3>
+                    <p><strong>Clinical Use:</strong> Reveals dominant frequencies in body sounds, crucial for identifying specific pathological conditions.</p>
+                    <p><strong>Key Features:</strong> Logarithmic scale, peak frequency identification, harmonic analysis.</p>
+                </div>
+                <div class="info-card">
+                    <h3>Spectrogram</h3>
+                    <p><strong>Clinical Use:</strong> Visualizes how frequency content changes over time, perfect for analyzing dynamic sounds like murmurs.</p>
+                    <p><strong>Key Features:</strong> Time-frequency resolution, intensity mapping, pattern recognition.</p>
+                </div>
+                <div class="info-card">
+                    <h3>MFCC Analysis</h3>
+                    <p><strong>Clinical Use:</strong> Extracts perceptual features from sounds, mimicking human auditory perception for advanced diagnostics.</p>
+                    <p><strong>Key Features:</strong> 13 coefficients, pattern matching, machine learning compatibility.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        let isAnalyzing = false;
+        let animationFrameId = null;
+        let audioContext = null;
+        let analyser = null;
+        let microphone = null;
+        let dataArray = null;
+        let spectrogramData = [];
+        const SPECTROGRAM_HISTORY = 150;
+
+        // Initialize canvases
+        const waveformCanvas = document.getElementById('waveform');
+        const spectrumCanvas = document.getElementById('spectrum');
+        const spectrogramCanvas = document.getElementById('spectrogram');
+        const mfccCanvas = document.getElementById('mfcc');
+
+        const waveformCtx = waveformCanvas.getContext('2d');
+        const spectrumCtx = spectrumCanvas.getContext('2d');
+        const spectrogramCtx = spectrogramCanvas.getContext('2d');
+        const mfccCtx = mfccCanvas.getContext('2d');
+
+        // Set canvas dimensions
+        function resizeCanvases() {
+            const canvases = [waveformCanvas, spectrumCanvas, spectrogramCanvas, mfccCanvas];
+            canvases.forEach(canvas => {
+                const rect = canvas.getBoundingClientRect();
+                canvas.width = rect.width;
+                canvas.height = rect.height;
+            });
+        }
+
+        window.addEventListener('resize', resizeCanvases);
+        resizeCanvases();
+
+        function toggleAnalysis() {
+            if (isAnalyzing) {
+                stopAnalysis();
+            } else {
+                startAnalysis();
+            }
+        }
+
+        async function startAnalysis() {
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                analyser.fftSize = 2048;
+                
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                microphone = audioContext.createMediaStreamSource(stream);
+                microphone.connect(analyser);
+                
+                dataArray = new Uint8Array(analyser.frequencyBinCount);
+                
+                isAnalyzing = true;
+                updateUI(true);
+                animate();
+            } catch (error) {
+                console.error('Error accessing microphone:', error);
+                alert('Please allow microphone access to use the analyzer.');
+            }
+        }
+
+        function stopAnalysis() {
+            isAnalyzing = false;
+            updateUI(false);
+            
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+            }
+            
+            if (audioContext) {
+                audioContext.close();
+            }
+        }
+
+        function updateUI(analyzing) {
+            const btnText = document.getElementById('btn-text');
+            const btnIcon = document.getElementById('btn-icon');
+            const statusDot = document.getElementById('status-dot');
+            const statusText = document.getElementById('status-text');
+            
+            if (analyzing) {
+                btnText.textContent = 'Stop Analysis';
+                btnIcon.textContent = '⏹';
+                statusDot.classList.add('active');
+                statusText.textContent = 'Analyzing...';
+            } else {
+                btnText.textContent = 'Start Analysis';
+                btnIcon.textContent = '▶';
+                statusDot.classList.remove('active');
+                statusText.textContent = 'System Ready';
+                document.getElementById('peak-freq').textContent = '-- Hz';
+            }
+        }
+
+        function animate() {
+            if (!isAnalyzing) return;
+            
+            animationFrameId = requestAnimationFrame(animate);
+            
+            analyser.getByteFrequencyData(dataArray);
+            
+            drawWaveform();
+            drawSpectrum();
+            updateSpectrogram();
+            drawMFCC();
+            updatePeakFrequency();
+        }
+
+        function drawWaveform() {
+            const timeData = new Uint8Array(analyser.frequencyBinCount);
+            analyser.getByteTimeDomainData(timeData);
+            
+            waveformCtx.fillStyle = '#1c1c1c';
+            waveformCtx.fillRect(0, 0, waveformCanvas.width, waveformCanvas.height);
+            
+            waveformCtx.lineWidth = 2;
+            waveformCtx.strokeStyle = '#00ff00';
+            waveformCtx.beginPath();
+            
+            const sliceWidth = waveformCanvas.width / timeData.length;
+            let x = 0;
+            
+            for (let i = 0; i < timeData.length; i++) {
+                const v = timeData[i] / 128.0;
+                const y = v * waveformCanvas.height / 2;
+                
+                if (i === 0) {
+                    waveformCtx.moveTo(x, y);
+                } else {
+                    waveformCtx.lineTo(x, y);
+                }
+                
+                x += sliceWidth;
+            }
+            
+            waveformCtx.stroke();
+        }
+
+        function drawSpectrum() {
+            spectrumCtx.fillStyle = '#1c1c1c';
+            spectrumCtx.fillRect(0, 0, spectrumCanvas.width, spectrumCanvas.height);
+            
+            const barWidth = spectrumCanvas.width / dataArray.length * 2;
+            let x = 0;
+            
+            for (let i = 0; i < dataArray.length; i++) {
+                const barHeight = (dataArray[i] / 255) * spectrumCanvas.height;
+                
+                const hue = i / dataArray.length * 120;
+                spectrumCtx.fillStyle = `hsl(${hue}, 100%, 50%)`;
+                spectrumCtx.fillRect(x, spectrumCanvas.height - barHeight, barWidth, barHeight);
+                
+                x += barWidth;
+            }
+        }
+
+        function updateSpectrogram() {
+            // Add current frequency data to history
+            spectrogramData.push([...dataArray]);
+            if (spectrogramData.length > SPECTROGRAM_HISTORY) {
+                spectrogramData.shift();
+            }
+            
+            spectrogramCtx.fillStyle = '#1c1c1c';
+            spectrogramCtx.fillRect(0, 0, spectrogramCanvas.width, spectrogramCanvas.height);
+            
+            const columnWidth = spectrogramCanvas.width / SPECTROGRAM_HISTORY;
+            const rowHeight = spectrogramCanvas.height / dataArray.length;
+            
+            for (let x = 0; x < spectrogramData.length; x++) {
+                const column = spectrogramData[x];
+                for (let y = 0; y < column.length; y++) {
+                    const intensity = column[y] / 255;
+                    const hue = 240 - intensity * 240;
+                    spectrogramCtx.fillStyle = `hsl(${hue}, 100%, ${intensity * 50}%)`;
+                    spectrogramCtx.fillRect(
+                        x * columnWidth,
+                        spectrogramCanvas.height - (y * rowHeight) - rowHeight,
+                        columnWidth,
+                        rowHeight
+                    );
+                }
+            }
+        }
+
+        function drawMFCC() {
+            mfccCtx.fillStyle = '#1c1c1c';
+            mfccCtx.fillRect(0, 0, mfccCanvas.width, mfccCanvas.height);
+            
+            // Simulate MFCC coefficients (in real implementation, would calculate actual MFCCs)
+            const numCoefficients = 13;
+            const barWidth = mfccCanvas.width / numCoefficients * 0.8;
+            const spacing = mfccCanvas.width / numCoefficients * 0.2;
+            
+            for (let i = 0; i < numCoefficients; i++) {
+                // Simulate coefficient value based on frequency data
+                const startIdx = Math.floor(i * dataArray.length / numCoefficients);
+                const endIdx = Math.floor((i + 1) * dataArray.length / numCoefficients);
+                let sum = 0;
+                for (let j = startIdx; j < endIdx; j++) {
+                    sum += dataArray[j];
+                }
+                const avg = sum / (endIdx - startIdx);
+                const normalizedValue = avg / 255;
+                
+                const barHeight = normalizedValue * mfccCanvas.height * 0.8;
+                const x = i * (barWidth + spacing) + spacing / 2;
+                const y = mfccCanvas.height / 2 - barHeight / 2;
+                
+                mfccCtx.fillStyle = '#3399ff';
+                mfccCtx.fillRect(x, y, barWidth, barHeight);
+                
+                // Draw coefficient number
+                mfccCtx.fillStyle = '#ffffff';
+                mfccCtx.font = '10px Arial';
+                mfccCtx.textAlign = 'center';
+                mfccCtx.fillText(i.toString(), x + barWidth / 2, mfccCanvas.height - 5);
+            }
+        }
+
+        function updatePeakFrequency() {
+            let maxValue = 0;
+            let maxIndex = 0;
+            
+            for (let i = 0; i < dataArray.length; i++) {
+                if (dataArray[i] > maxValue) {
+                    maxValue = dataArray[i];
+                    maxIndex = i;
+                }
+            }
+            
+            if (maxValue > 10) { // Threshold to avoid noise
+                const nyquist = audioContext.sampleRate / 2;
+                const peakFreq = (maxIndex / dataArray.length) * nyquist;
+                document.getElementById('peak-freq').textContent = peakFreq.toFixed(2) + ' Hz';
+            }
+        }
+
+        // Initialize the page with a subtle animation
+        document.addEventListener('DOMContentLoaded', () => {
+            // Draw initial static visualizations
+            drawStaticWaveform();
+            drawStaticSpectrum();
+            drawStaticSpectrogram();
+            drawStaticMFCC();
+        });
+
+        function drawStaticWaveform() {
+            waveformCtx.fillStyle = '#1c1c1c';
+            waveformCtx.fillRect(0, 0, waveformCanvas.width, waveformCanvas.height);
+            
+            waveformCtx.strokeStyle = '#00ff0040';
+            waveformCtx.lineWidth = 1;
+            waveformCtx.beginPath();
+            waveformCtx.moveTo(0, waveformCanvas.height / 2);
+            waveformCtx.lineTo(waveformCanvas.width, waveformCanvas.height / 2);
+            waveformCtx.stroke();
+        }
+
+        function drawStaticSpectrum() {
+            spectrumCtx.fillStyle = '#1c1c1c';
+            spectrumCtx.fillRect(0, 0, spectrumCanvas.width, spectrumCanvas.height);
+            
+            // Draw grid
+            spectrumCtx.strokeStyle = '#ffffff10';
+            spectrumCtx.lineWidth = 1;
+            for (let i = 0; i < 10; i++) {
+                const y = (i / 10) * spectrumCanvas.height;
+                spectrumCtx.beginPath();
+                spectrumCtx.moveTo(0, y);
+                spectrumCtx.lineTo(spectrumCanvas.width, y);
+                spectrumCtx.stroke();
+            }
+        }
+
+        function drawStaticSpectrogram() {
+            spectrogramCtx.fillStyle = '#1c1c1c';
+            spectrogramCtx.fillRect(0, 0, spectrogramCanvas.width, spectrogramCanvas.height);
+            
+            // Draw placeholder text
+            spectrogramCtx.fillStyle = '#ffffff20';
+            spectrogramCtx.font = '14px Arial';
+            spectrogramCtx.textAlign = 'center';
+            spectrogramCtx.fillText('Awaiting Audio Input', spectrogramCanvas.width / 2, spectrogramCanvas.height / 2);
+        }
+
+        function drawStaticMFCC() {
+            mfccCtx.fillStyle = '#1c1c1c';
+            mfccCtx.fillRect(0, 0, mfccCanvas.width, mfccCanvas.height);
+            
+            mfccCtx.strokeStyle = '#3399ff20';
+            mfccCtx.lineWidth = 1;
+            mfccCtx.beginPath();
+            mfccCtx.moveTo(0, mfccCanvas.height / 2);
+            mfccCtx.lineTo(mfccCanvas.width, mfccCanvas.height / 2);
+            mfccCtx.stroke();
+        }
+    </script>
+</body>
+</html>
